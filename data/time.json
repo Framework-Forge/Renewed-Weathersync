@@ -1,1 +1,1 @@
-{"startUpTime":{"hour":12,"minute":0},"daySecondsPerMinute":4,"defaultSecondsPerMinute":2,"useScalableTime":false,"freezeTime":false,"nightTime":{"beginning":22,"ending":6},"schemaVersion":2,"useRealTime":true,"nightSecondsPerMinute":8.0}
+{"schemaVersion":2,"nightSecondsPerMinute":8.0,"useScalableTime":false,"freezeTime":true,"useRealTime":false,"defaultSecondsPerMinute":2,"nightTime":{"ending":6,"beginning":22},"startUpTime":{"minute":0,"hour":12},"daySecondsPerMinute":4}

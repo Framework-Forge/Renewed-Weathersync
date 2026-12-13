@@ -1,3 +1,4 @@
+-- Release Forge: 3.0.4
 local REPO_OWNER = "Framework-Forge"
 local REPO_NAME = "Renewed-Weathersync"
 local VERSION_CHECK = true

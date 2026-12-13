@@ -5,7 +5,7 @@ use_fxv2_oal 'yes'
 
 name 'Renewed Weather Sync'
 author 'FjamZoo - Renewed Scripts / Forge Core JSON panel'
-version '3.0.3'
+version '3.0.4'
 
 shared_scripts {
     '@pr_bridge/init.lua',
