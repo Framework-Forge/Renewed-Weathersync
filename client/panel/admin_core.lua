@@ -2,6 +2,22 @@ local RW = RenewedWeather
 local Admin = { data = nil, root = 'renewed_weather:admin' }
 RenewedWeather.Admin = Admin
 
+local bossContext
+local ui = setmetatable({}, { __index = function(_, key)
+    return bossContext and bossContext.active() and bossContext[key] or pr_lib[key]
+end })
+
+exports('ForgeBossAdminContext', function(packet, publish)
+    if GetInvokingResource() ~= 'forge-boss' then return { error = 'no_permission' } end
+    if not bossContext then
+        local create = pr_lib.load('@forge-boss/context_adapter', nil, true)
+        bossContext = create('renewed_weather', function() Admin.parentMenu, Admin.parentResource = nil, nil; Admin.openMain(true) end)
+    end
+    return bossContext.handle(packet, publish)
+end)
+Admin.ui = ui
+function Admin.isHosted() return bossContext and bossContext.active() end
+
 function Admin.t(key, params) return RW.t(key, params) end
 function Admin.copy(value)
     if type(value) ~= 'table' then return value end
@@ -9,6 +25,7 @@ function Admin.copy(value)
     return result
 end
 function Admin.notify(key, kind, params)
+    if Admin.isHosted() and Admin.ui.notify(Admin.t(key, params), kind) then return end
     pr_lib.notify({ title = Admin.t('menu.title'), description = Admin.t(key, params), type = kind or 'inform' })
 end
 function Admin.icon(enabled) return enabled and 'toggle-on' or 'toggle-off' end
@@ -32,8 +49,8 @@ function Admin.fetch()
     Admin.data = result
     return true
 end
-function Admin.saveTime(returnTo)
-    local result = pr_lib.callback.await(RW.Callbacks.saveTime, 10000, Admin.data.time)
+function Admin.saveTime(returnTo, value)
+    local result = pr_lib.callback.await(RW.Callbacks.saveTime, 10000, value or Admin.data.time)
     if type(result) ~= 'table' or not result.success then Admin.notify('notify.save_failed', 'error'); return false end
     Admin.data.time = result.config; Admin.notify('notify.saved', 'success')
     if returnTo then returnTo() end
@@ -55,17 +72,17 @@ function Admin.numberDialog(title, fields)
         rows[index] = { type = 'number', label = Admin.t(field.label), description = field.description and Admin.t(field.description) or nil,
             default = field.value, min = field.min, max = field.max, precision = field.precision, required = field.required ~= false }
     end
-    local result = pr_lib.inputDialog(Admin.t(title), rows)
+    local result = Admin.ui.inputDialog(Admin.t(title), rows)
     if not result then return nil end
     local output = {}; for index = 1, #result do output[index] = tonumber(result[index]) end
     return output
 end
 function Admin.textDialog(title, label, value, multiline)
-    local result = pr_lib.inputDialog(Admin.t(title), { { type = multiline and 'textarea' or 'input', label = Admin.t(label), default = value or '', required = true } })
+    local result = Admin.ui.inputDialog(Admin.t(title), { { type = multiline and 'textarea' or 'input', label = Admin.t(label), default = value or '', required = true } })
     return result and tostring(result[1] or '') or nil
 end
 function Admin.confirm(title, description)
-    return pr_lib.alertDialog({ header = Admin.t(title), content = Admin.t(description), centered = true, cancel = true }) == 'confirm'
+    return Admin.ui.alertDialog({ header = Admin.t(title), content = Admin.t(description), centered = true, cancel = true }) == 'confirm'
 end
 function Admin.pickWeather(parent, selected, callback)
     local options = {}
@@ -74,8 +91,8 @@ function Admin.pickWeather(parent, selected, callback)
             icon = selected == weather and 'circle-check' or 'cloud', iconColor = selected == weather and '#22c55e' or '#6b7280',
             onSelect = function() callback(weather) end }
     end
-    pr_lib.registerContext({ id = 'renewed_weather:weather_picker', menu = parent, title = Admin.t('picker.weather'), searchPlaceholder = Admin.t('picker.search'), options = options })
-    pr_lib.showContext('renewed_weather:weather_picker')
+    Admin.ui.registerContext({ id = 'renewed_weather:weather_picker', menu = parent, title = Admin.t('picker.weather'), searchPlaceholder = Admin.t('picker.search'), options = options })
+    Admin.ui.showContext('renewed_weather:weather_picker')
 end
 function Admin.toggleOption(title, description, value, callback, disabled)
     return { title = Admin.t(title), description = Admin.t(description), icon = Admin.icon(value), iconColor = Admin.color(value), disabled = disabled == true,

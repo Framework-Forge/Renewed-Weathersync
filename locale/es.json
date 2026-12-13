@@ -289,6 +289,13 @@
     "title": "Evento fijo de la ciudad"
   },
   "summary": {
+    "next_event": "Siguiente evento",
+    "next_event_description": "Inicia el primer clima del siguiente evento disponible en el perfil.",
+    "next_weather": "Siguiente clima",
+    "next_weather_description": "Avanza un clima. Al terminar el evento, pasa al siguiente disponible.",
+    "advanced": "Clima actualizado.",
+    "no_next_event": "No hay otro evento disponible.",
+    "restart_weather": "Está activo el clima programado para el reinicio.",
     "profile": "Perfil activo",
     "clock": "Reloj actual",
     "clock_description": "Ahora son las %{hour}:%{minute}.",

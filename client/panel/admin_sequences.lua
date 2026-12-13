@@ -1,6 +1,6 @@
 local Admin = RenewedWeather.Admin
 local function show(id, parent, title, options)
-    pr_lib.registerContext({ id = id, menu = parent, title = Admin.t(title), options = options }); pr_lib.showContext(id)
+    Admin.ui.registerContext({ id = id, menu = parent, title = Admin.t(title), options = options }); Admin.ui.showContext(id)
 end
 local function move(list, index, delta)
     local target = index + delta

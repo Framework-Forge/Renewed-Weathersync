@@ -224,7 +224,14 @@ saveProfileFiles(activeSlug, Service.time, Service.weather)
 saveJson('data/time.json', Service.time)
 saveJson('data/weather.json', Service.weather)
 
-local function allowed(source) return source == 0 or IsPlayerAceAllowed(source, 'command.weather') end
+function RW.canManageWeather(source)
+    source = tonumber(source)
+    if not source or source < 0 then return false end
+    local hasAce = pr_lib.ace.isPlayerAceAllowed
+    return source == 0 or hasAce(source, 'command.weather') or hasAce(source, 'group.admin')
+end
+
+local allowed = RW.canManageWeather
 
 local function save(section, value)
     local normalizer = section == 'time' and normalizeTime or normalizeWeather

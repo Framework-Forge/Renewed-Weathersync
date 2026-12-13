@@ -1,6 +1,6 @@
 local Admin = RenewedWeather.Admin
 local function ctx(id, parent, title, options)
-    pr_lib.registerContext({ id = id, menu = parent, title = Admin.t(title), options = options }); pr_lib.showContext(id)
+    Admin.ui.registerContext({ id = id, menu = parent, title = Admin.t(title), options = options }); Admin.ui.showContext(id)
 end
 
 function Admin.openScalableTime()
@@ -28,26 +28,55 @@ function Admin.openScalableTime()
     })
 end
 
-function Admin.openTime()
+function Admin.forceTimeOption(onReturn)
     local config = Admin.data.time
     local runtime = Admin.data.runtime and Admin.data.runtime.time or config.startUpTime
     local real = config.useRealTime
-    ctx('renewed_weather:time', 'renewed_weather:settings', 'time.title', {
-        Admin.toggleOption('time.real_time', 'time.real_time_description', real, function(value) config.useRealTime = value; Admin.saveTime(Admin.openTime) end),
-        { title = Admin.t('time.force'), description = real and Admin.t('time.force_real_disabled') or Admin.t('time.force_description', { hour = runtime.hour or 0, minute = runtime.minute or 0 }), icon = 'clock-rotate-left', disabled = real, onSelect = function()
-            local result = pr_lib.inputDialog(Admin.t('time.force'), {
+    return {
+        title = Admin.t('time.force'),
+        description = real and Admin.t('time.force_real_disabled')
+            or Admin.t('time.force_description', { hour = runtime.hour or 0, minute = runtime.minute or 0 }),
+        icon = 'clock-rotate-left',
+        disabled = real,
+        onSelect = function()
+            local result = Admin.ui.inputDialog(Admin.t('time.force'), {
                 { type = 'number', label = Admin.t('inputs.hour'), default = runtime.hour or 0, min = 0, max = 23, required = true },
                 { type = 'number', label = Admin.t('inputs.minute'), default = runtime.minute or 0, min = 0, max = 59, required = true },
                 { type = 'checkbox', label = Admin.t('time.freeze_with_force'), checked = config.freezeTime == true },
             })
             if result then
-                local response = pr_lib.callback.await(RenewedWeather.Callbacks.forceTime, 10000, tonumber(result[1]), tonumber(result[2]), result[3] == true)
-                if type(response) == 'table' and response.success then Admin.notify('notify.saved', 'success'); Admin.fetch()
-                else Admin.notify(response and response.error == 'real_time_enabled' and 'notify.real_time_blocked' or 'notify.save_failed', 'error') end
+                local response = pr_lib.callback.await(RenewedWeather.Callbacks.forceTime, 10000,
+                    tonumber(result[1]), tonumber(result[2]), result[3] == true)
+                if type(response) == 'table' and response.success then
+                    Admin.notify('notify.saved', 'success')
+                    Admin.fetch()
+                else
+                    Admin.notify(type(response) == 'table' and response.error == 'real_time_enabled'
+                        and 'notify.real_time_blocked' or 'notify.save_failed', 'error')
+                end
             end
-            Admin.openTime()
-        end },
-        Admin.toggleOption('time.freeze', real and 'time.freeze_real_description' or 'time.freeze_description', config.freezeTime, function(value) config.freezeTime = value; Admin.saveTime(Admin.openTime) end, real),
+            onReturn()
+        end,
+    }
+end
+
+function Admin.freezeTimeOption(onReturn)
+    local config = Admin.data.time
+    return Admin.toggleOption('time.freeze', config.useRealTime and 'time.freeze_real_description' or 'time.freeze_description',
+        config.freezeTime, function(value)
+            local updated = Admin.copy(config)
+            updated.freezeTime = value
+            Admin.saveTime(onReturn, updated)
+        end, config.useRealTime)
+end
+
+function Admin.openTime()
+    local config = Admin.data.time
+    local real = config.useRealTime
+    ctx('renewed_weather:time', 'renewed_weather:settings', 'time.title', {
+        Admin.toggleOption('time.real_time', 'time.real_time_description', real, function(value) config.useRealTime = value; Admin.saveTime(Admin.openTime) end),
+        Admin.forceTimeOption(Admin.openTime),
+        Admin.freezeTimeOption(Admin.openTime),
         { title = Admin.t('time.scalable_title'), description = Admin.t(real and 'time.scalable_ignored_description' or 'time.scalable_menu_description'), icon = 'stopwatch', arrow = true, onSelect = Admin.openScalableTime },
         { title = Admin.t('time.startup'), description = Admin.t('time.startup_description', { hour = config.startUpTime.hour, minute = config.startUpTime.minute }), icon = 'play', disabled = real, onSelect = function()
             local result = Admin.numberDialog('time.startup', {

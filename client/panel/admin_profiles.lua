@@ -1,6 +1,6 @@
 local Admin = RenewedWeather.Admin
 local function show(id, parent, title, options)
-    pr_lib.registerContext({ id = id, menu = parent, title = Admin.t(title), options = options }); pr_lib.showContext(id)
+    Admin.ui.registerContext({ id = id, menu = parent, title = Admin.t(title), options = options }); Admin.ui.showContext(id)
 end
 local function responseOk(result)
     if type(result) == 'table' and result.success then Admin.notify('notify.profile_saved', 'success'); return true end
@@ -80,7 +80,7 @@ function Admin.openProfiles()
         { title = Admin.t('profiles.create_current'), description = Admin.t('profiles.create_current_description'), icon = 'folder-plus', iconColor = '#22c55e', onSelect = function() createProfile(false) end },
         { title = Admin.t('profiles.create_clean'), description = Admin.t('profiles.create_clean_description'), icon = 'file-circle-plus', onSelect = function() createProfile(true) end },
         { title = Admin.t('profiles.import'), description = Admin.t('profiles.import_description'), icon = 'file-import', onSelect = function()
-            local result = pr_lib.inputDialog(Admin.t('profiles.import'), {
+            local result = Admin.ui.inputDialog(Admin.t('profiles.import'), {
                 { type = 'input', label = Admin.t('profiles.name'), required = true },
                 { type = 'textarea', label = Admin.t('profiles.json_bundle'), required = true },
             })

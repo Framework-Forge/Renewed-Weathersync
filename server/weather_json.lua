@@ -215,8 +215,20 @@ updateDaily = function(gameMinute, flush, entering)
     local rolled = not entering and gameMinute < previous
     local count = math.max(1, #(event.weathers or {}))
     local segment = 1440 / count
+    local overrideEnded = state.dailyOverrideUntil ~= nil
+    if overrideEnded then
+        if not rolled and not entering and gameMinute < state.dailyOverrideUntil and state.current then
+            state.lastGameMinute = gameMinute
+            state.remainingMinutes = state.dailyOverrideUntil - gameMinute
+            state.current.time = state.remainingMinutes
+            publish(flush)
+            return clone(state.current)
+        end
+        state.dailyOverrideUntil = nil
+    end
+
     local targetWeather = math.min(count, math.floor(gameMinute / segment) + 1)
-    local boundary = rolled or targetWeather ~= state.weatherIndex
+    local boundary = rolled or targetWeather ~= state.weatherIndex or overrideEnded
 
     if boundary and state.pendingMode then
         state.lastGameMinute = gameMinute
@@ -254,6 +266,7 @@ end
 local function rebuild(flush)
     state.mode = Config.mode
     state.pendingMode, state.nextEventId = nil, nil
+    state.dailyOverrideUntil = nil
     state.eventId, state.eventIndex, state.weatherIndex = '', 1, 1
     state.remainingMinutes, state.sampledDuration, state.cycleNumber = 0, 0, 0
     local index = state.mode == 'unique' and selectedUnique() or available()[1]
@@ -306,6 +319,37 @@ local function forceEvent(id)
         return updateDaily((time.hour or 0) * 60 + (time.minute or 0), true, true)
     end
     return setStep(index, 1, nil, true)
+end
+
+local function advanceWeather(action)
+    if overrideWeather then return false, 'restart_weather' end
+    if action ~= 'event' and action ~= 'weather' then return false end
+    if Config.events and Config.events.enabled == false then return false, 'no_next_event' end
+
+    local eventIndex, event = currentEvent()
+    local targetIndex, weatherIndex = eventIndex, (state.weatherIndex or 1) + 1
+    if action == 'event' or not event or not (event.weathers or {})[weatherIndex] then
+        targetIndex, weatherIndex = nextSequential(eventIndex), 1
+        if action == 'event' and targetIndex == eventIndex then return false, 'no_next_event' end
+    end
+    local target = targetIndex and events()[targetIndex]
+    if not target or not validEventIndex(targetIndex) or not (target.weathers or {})[weatherIndex] then
+        return false, 'no_next_event'
+    end
+
+    -- A manual advance in daily mode lasts through the current clock segment.
+    -- Let the normal schedule resume at the next boundary without moving the clock.
+    local remaining
+    if state.mode == 'daily_fixed' then
+        local clock = RW.State.currentTime or Runtime.getTime()
+        local minute = clock.hour * 60 + clock.minute
+        local span = 1440 / #target.weathers
+        state.lastGameMinute = minute
+        state.dailyOverrideUntil = math.ceil((math.floor(minute / span) + 1) * span)
+        remaining = state.dailyOverrideUntil - minute
+    end
+    state.nextEventId = nil
+    return setStep(targetIndex, weatherIndex, remaining, true)
 end
 
 local function forceWeather(value, weatherIndex)
@@ -368,6 +412,7 @@ AddEventHandler('Renewed-Weathersync:server:configChanged', function(section, va
     if section ~= 'weather' then return end
     local selectedMode = value.mode
     Config = value
+    state.dailyOverrideUntil = nil
     overrideWeather = false
     if selectedMode ~= state.mode then state.pendingMode = selectedMode
     elseif state.pendingMode == selectedMode then state.pendingMode = nil end
@@ -385,6 +430,7 @@ end)
 RW.WeatherService = {
     force = forceWeather,
     prepareTimeForce = function(gameMinute)
+        if state.lastGameMinute ~= gameMinute then state.dailyOverrideUntil = nil end
         state.lastGameMinute = math.max(0, math.min(1439, math.floor(tonumber(gameMinute) or 0)))
         Runtime.setWeather(state, true)
         return true
@@ -392,19 +438,24 @@ RW.WeatherService = {
 }
 
 pr_lib.callback.register(RW.Callbacks.setWeatherType, function(source, index, value)
-    if IsPlayerAceAllowed(source, 'command.weather') then return forceWeather(value, index) end
+    if RW.canManageWeather(source) then return forceWeather(value, index) end
     return false
 end)
 pr_lib.callback.register(RW.Callbacks.setEventTime, function(source, index, value)
-    if not IsPlayerAceAllowed(source, 'command.weather') then return false end
+    if not RW.canManageWeather(source) then return false end
     local eventIndex, event = currentEvent()
     index = tonumber(index) or state.weatherIndex
     if event and (event.weathers or {})[index] and index ~= state.weatherIndex then return setStep(eventIndex, index, value, true) end
     return forceRemaining(value)
 end)
 pr_lib.callback.register(RW.Callbacks.removeEvent, function() return false end)
+pr_lib.callback.register(RW.Callbacks.advanceWeather, function(source, action)
+    if not RW.canManageWeather(source) then return { success = false, error = 'forbidden' } end
+    local result, reason = advanceWeather(action)
+    return { success = result ~= false, error = reason }
+end)
 pr_lib.callback.register(RW.Callbacks.forceEvent, function(source, id)
-    if IsPlayerAceAllowed(source, 'command.weather') then return forceEvent(id) end
+    if RW.canManageWeather(source) then return forceEvent(id) end
     return false
 end)
 
@@ -650,10 +701,18 @@ end
 
 exports('GetWeeklyForecast', getWeeklyForecast)
 
-pr_lib.addCommand('weather', { help = RW.t('commands.weather'), restricted = 'group.admin' }, function(source)
+local function canOpenWeather(source)
+    return source > 0 and RW.canManageWeather(source)
+end
+
+pr_lib.addCommand('weather', {
+    help = RW.t('commands.weather'), access = 'admin', restricted = 'group.admin', ace = 'command.weather',
+    canAccess = canOpenWeather, suggestionAccess = canOpenWeather,
+}, function(source)
+    if not canOpenWeather(source) then return end
     TriggerClientEvent('Renewed-Weather:client:openAdmin', source)
 end)
-pr_lib.addCommand('blackout', { help = RW.t('commands.blackout'), restricted = 'group.admin', params = {
+pr_lib.addCommand('blackout', { help = RW.t('commands.blackout'), access = 'admin', restricted = 'group.admin', ace = 'command.blackout', strictAce = true, params = {
     { name = 'target', type = 'playerId', help = RW.t('commands.blackout_target'), optional = true },
 } }, function(_, args)
     if not args.target then RenewedWeather.State.blackOut = not RenewedWeather.State.blackOut; return end
@@ -668,4 +727,8 @@ AddEventHandler('txAdmin:events:scheduledRestart', function(data)
         overrideWeather = true
         RenewedWeather.State.weather = { weather = weather, time = 9000000, windSpeed = weather == 'THUNDER' and 8 or 2, windDirection = 0, hasSnow = effectiveSnow(false), isRain = weather == 'RAIN' or weather == 'THUNDER' }
     end
+end)
+
+exports('CanOpenForgeBossPanel', function(source)
+    return GetInvokingResource() == 'forge-boss' and (canOpenWeather(tonumber(source) or 0))
 end)

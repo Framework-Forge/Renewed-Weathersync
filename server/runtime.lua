@@ -28,6 +28,7 @@ local function normalizeWeather(value)
         remainingMinutes = math.max(0, math.floor(tonumber(value.remainingMinutes) or 0)),
         sampledDuration = math.max(0, math.floor(tonumber(value.sampledDuration) or 0)),
         lastGameMinute = clampInteger(value.lastGameMinute, 0, 1439, 720),
+        dailyOverrideUntil = type(value.dailyOverrideUntil) == 'number' and clampInteger(value.dailyOverrideUntil, 1, 1440) or nil,
         cycleNumber = math.max(0, math.floor(tonumber(value.cycleNumber) or 0)),
         nextEventId = type(value.nextEventId) == 'string' and value.nextEventId or nil,
         current = type(value.current) == 'table' and clone(value.current) or nil,

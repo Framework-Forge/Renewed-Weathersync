@@ -15,6 +15,7 @@ RW.Callbacks = {
     saveWeather='Renewed-Weathersync:server:saveWeatherConfig', rebuild='Renewed-Weathersync:server:rebuildForecast',
     setWeatherType='Renewed-Weathersync:server:setWeatherType', setEventTime='Renewed-Weathersync:server:setEventTime',
     removeEvent='Renewed-Weathersync:server:removeEvent', forceEvent='Renewed-Weathersync:server:forceEvent',
+    advanceWeather='Renewed-Weathersync:server:advanceWeather',
     forceTime='Renewed-Weathersync:server:forceTime', profileList='Renewed-Weathersync:server:profileList',
     profileCreate='Renewed-Weathersync:server:profileCreate', profileActivate='Renewed-Weathersync:server:profileActivate',
     profileRename='Renewed-Weathersync:server:profileRename', profileDuplicate='Renewed-Weathersync:server:profileDuplicate',

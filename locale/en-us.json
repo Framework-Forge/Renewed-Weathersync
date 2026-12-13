@@ -291,6 +291,13 @@
     "title": "City fixed event"
   },
   "summary": {
+    "next_event": "Next event",
+    "next_event_description": "Starts the first weather step of the next available event in this profile.",
+    "next_weather": "Next weather",
+    "next_weather_description": "Advances one step in the event. At the end, moves to the next available event.",
+    "advanced": "Weather updated.",
+    "no_next_event": "No other event is available.",
+    "restart_weather": "Scheduled restart weather is active.",
     "profile": "Active profile",
     "clock": "Current clock",
     "clock_description": "Current time is %{hour}:%{minute}.",

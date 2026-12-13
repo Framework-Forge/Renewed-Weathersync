@@ -127,7 +127,7 @@ exports('SetFreezeTime', function(value)
 end)
 
 pr_lib.callback.register(RW.Callbacks.forceTime, function(source, nextHour, nextMinute, shouldFreeze)
-    if not IsPlayerAceAllowed(source, 'command.weather') then return { success = false, error = 'forbidden' } end
+    if not RW.canManageWeather(source) then return { success = false, error = 'forbidden' } end
     if Config.useRealTime then return { success = false, error = 'real_time_enabled' } end
     if type(shouldFreeze) == 'boolean' and shouldFreeze ~= Config.freezeTime then
         local config = ConfigService.getTime(); config.freezeTime = shouldFreeze
@@ -138,7 +138,7 @@ pr_lib.callback.register(RW.Callbacks.forceTime, function(source, nextHour, next
     return { success = result ~= false, time = result ~= false and result or nil, error = err }
 end)
 
-pr_lib.addCommand('time', { help = RW.t('commands.time'), restricted = 'group.admin', params = {
+pr_lib.addCommand('time', { help = RW.t('commands.time'), access = 'admin', restricted = 'group.admin', ace = 'command.time', strictAce = true, params = {
     { name = 'hour', type = 'number', help = RW.t('commands.hour') },
     { name = 'minute', type = 'number', help = RW.t('commands.minute'), optional = true },
 } }, function(source, args)
@@ -148,13 +148,13 @@ end)
 
 local presets = { noon = { 12, 0 }, morning = { 9, 0 }, evening = { 18, 0 }, night = { 23, 0 } }
 for command, value in pairs(presets) do
-    pr_lib.addCommand(command, { help = RW.t('commands.' .. command), restricted = 'group.admin' }, function(source)
+    pr_lib.addCommand(command, { help = RW.t('commands.' .. command), access = 'admin', restricted = 'group.admin', ace = 'command.' .. command, strictAce = true }, function(source)
         local result, err = setTime(value[1], value[2], true, true)
         if not result and source > 0 then TriggerClientEvent('Renewed-Weather:client:timeRejected', source, err) end
     end)
 end
 
-pr_lib.addCommand('timescale', { help = RW.t('commands.timescale'), restricted = 'group.admin', params = {
+pr_lib.addCommand('timescale', { help = RW.t('commands.timescale'), access = 'admin', restricted = 'group.admin', ace = 'command.timescale', strictAce = true, params = {
     { name = 'seconds', type = 'number', help = RW.t('commands.scale') },
 } }, function(_, args)
     local config = ConfigService.getTime()
@@ -163,7 +163,7 @@ pr_lib.addCommand('timescale', { help = RW.t('commands.timescale'), restricted =
     ConfigService.saveTime(config)
 end)
 
-pr_lib.addCommand('freezetime', { help = RW.t('commands.freezetime'), restricted = 'group.admin', params = {
+pr_lib.addCommand('freezetime', { help = RW.t('commands.freezetime'), access = 'admin', restricted = 'group.admin', ace = 'command.freezetime', strictAce = true, params = {
     { name = 'time', type = 'number', help = RW.t('commands.freeze_value') },
 } }, function(_, args)
     if Config.useRealTime then return end

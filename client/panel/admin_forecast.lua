@@ -10,7 +10,7 @@ function Admin.openForecastEvent(index)
     local step = Admin.forecastSteps()[index]
     if not step then return Admin.openForecast() end
     local id = 'renewed_weather:forecast:' .. index
-    pr_lib.registerContext({ id = id, menu = 'renewed_weather:forecast', title = Admin.weatherLabel(step.weather), options = {
+    Admin.ui.registerContext({ id = id, menu = 'renewed_weather:forecast', title = Admin.weatherLabel(step.weather), options = {
         { title = Admin.t('forecast.force_weather'), description = Admin.t('forecast.force_weather_description'), icon = 'cloud-bolt', arrow = true, onSelect = function()
             Admin.pickWeather(id, step.weather, function(value)
                 local result = pr_lib.callback.await(RenewedWeather.Callbacks.setWeatherType, 10000, step.weatherIndex or index, value)
@@ -28,7 +28,7 @@ function Admin.openForecastEvent(index)
             Admin.openForecast()
         end },
     } })
-    pr_lib.showContext(id)
+    Admin.ui.showContext(id)
 end
 
 function Admin.openForecast()
@@ -57,6 +57,6 @@ function Admin.openForecast()
         options[#options + 1] = { title = Admin.t('forecast.next_event'), description = Admin.numberedSequence(currentEvent, currentIndex), icon = 'repeat', readOnly = true }
     end
     if #steps == 0 then options[#options + 1] = { title = Admin.t('forecast.empty'), icon = 'triangle-exclamation', readOnly = true } end
-    pr_lib.registerContext({ id = 'renewed_weather:forecast', menu = Admin.root, title = Admin.t('forecast.title'), options = options })
-    pr_lib.showContext('renewed_weather:forecast')
+    Admin.ui.registerContext({ id = 'renewed_weather:forecast', menu = Admin.root, title = Admin.t('forecast.title'), options = options })
+    Admin.ui.showContext('renewed_weather:forecast')
 end

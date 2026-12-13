@@ -289,6 +289,13 @@
     "title": "Événement fixe de la ville"
   },
   "summary": {
+    "next_event": "Événement suivant",
+    "next_event_description": "Démarre la première météo du prochain événement disponible dans le profil.",
+    "next_weather": "Météo suivante",
+    "next_weather_description": "Avance d’une étape. En fin d’événement, passe au prochain événement disponible.",
+    "advanced": "Météo mise à jour.",
+    "no_next_event": "Aucun autre événement disponible.",
+    "restart_weather": "La météo programmée pour le redémarrage est active.",
     "profile": "Profil actif",
     "clock": "Horloge actuelle",
     "clock_description": "Il est %{hour}:%{minute}.",
